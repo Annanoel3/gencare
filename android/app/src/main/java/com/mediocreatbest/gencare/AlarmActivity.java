@@ -1,14 +1,22 @@
 package com.mediocreatbest.gencare;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.media.AudioAttributes;
+import android.media.MediaPlayer;
+import android.media.RingtoneManager;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
 import android.text.TextUtils;
 import android.text.format.DateFormat;
+import android.util.Log;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -26,14 +34,23 @@ import java.util.Date;
 /**
  * The full-screen alarm: the time, what it's for, and big buttons (the same
  * ones the banner has, AlarmActions). Opens over the lock screen and turns the
- * screen on. Back stops the ring, like Stop.
+ * screen on. While it's up, it makes the sound itself (the notification goes
+ * quiet, AlarmRing.quiet): the alarm tone on the alarm volume with vibration,
+ * or the reminder read out loud (AlarmSpeech) when the person chose that.
+ * Back stops it, like Stop.
  */
 public class AlarmActivity extends Activity {
 
+    private static final String TAG = "GenCare";
     private static WeakReference<AlarmActivity> open = new WeakReference<>(null);
-    private boolean answered = false;
     private static final int GREEN = Color.rgb(77, 155, 115);
     private static final int BG = Color.rgb(24, 36, 32);
+
+    private boolean answered = false;
+    private String playingKey = "";
+    private MediaPlayer player;
+    private Vibrator vibrator;
+    private AlarmSpeech speech;
 
     static void closeIfOpen() {
         AlarmActivity a = open.get();
@@ -65,18 +82,34 @@ public class AlarmActivity extends Activity {
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        setIntent(intent);
         draw();
     }
 
     @Override
     protected void onDestroy() {
+        stopSound();
         if (open.get() == this) open = new WeakReference<>(null);
+        // Closed some other way while still ringing (not by a button, not by
+        // ringing out): left as missed rather than going quiet unseen.
+        if (!answered && !isChangingConfigurations() && AlarmRing.current != null) {
+            JSONObject a = AlarmRing.current;
+            AlarmRing.postMissed(this, a);
+            AlarmRing.stop(this);
+        }
         super.onDestroy();
     }
 
     @Override
     public void onBackPressed() {
-        AlarmService.stop(this);
+        answer();
+    }
+
+    /** Any button: the ring stops and the screen closes. */
+    private void answer() {
+        answered = true;
+        stopSound();
+        AlarmRing.stop(this);
         finish();
     }
 
@@ -84,13 +117,22 @@ public class AlarmActivity extends Activity {
         return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, getResources().getDisplayMetrics()));
     }
 
-    private void draw() {
-        JSONObject a = AlarmService.current;
-        if (a == null && open.get() == this && getIntent() != null && !answered) {
-            // Opened by the backup alarm notification after the app's process
-            // restarted: the alarm comes with the screen.
-            try { a = new JSONObject(getIntent().getStringExtra(AlarmService.EXTRA_ALARM)); AlarmService.current = a; } catch (Exception ignored) { }
+    private JSONObject alarm() {
+        JSONObject a = AlarmRing.current;
+        if (a == null && !answered && getIntent() != null) {
+            // Opened from the notification after GenCare's process restarted:
+            // the alarm comes with the screen.
+            try {
+                a = new JSONObject(getIntent().getStringExtra(AlarmRing.EXTRA_ALARM));
+                AlarmRing.current = a;
+            } catch (Exception ignored) {
+            }
         }
+        return a;
+    }
+
+    private void draw() {
+        final JSONObject a = alarm();
         if (a == null) {
             // Already answered (on the banner, or it rang out).
             finish();
@@ -143,22 +185,21 @@ public class AlarmActivity extends Activity {
         String kind = a.optString("kind", "event");
         if ("reminder".equals(kind) && !a.optString("reminderId", "").isEmpty()) {
             col.addView(button("Done", true, v -> {
-                AlarmService.stop(this);
-                final JSONObject alarm = a;
-                new Thread(() -> AlarmActions.markDone(getApplicationContext(), alarm)).start();
-                finish();
+                // The receiver marks it done (it keeps GenCare running until the
+                // call is through, even with this screen closed).
+                sendBroadcast(new Intent(this, AlarmActions.class).setAction(AlarmActions.DONE).putExtra(AlarmActions.EXTRA_ALARM, a.toString()));
+                answer();
             }));
-            col.addView(button("Stop", false, v -> { AlarmService.stop(this); finish(); }));
+            col.addView(button("Stop", false, v -> answer()));
         } else if ("record".equals(kind) && a.optString("screen", "").startsWith("/")) {
             final String screen = a.optString("screen");
             col.addView(button("Record", true, v -> {
-                AlarmService.stop(this);
+                answer();
                 startActivity(AlarmActions.openIntent(this, screen));
-                finish();
             }));
-            col.addView(button("Got it", false, v -> { AlarmService.stop(this); finish(); }));
+            col.addView(button("Got it", false, v -> answer()));
         } else {
-            col.addView(button("Got it", true, v -> { AlarmService.stop(this); finish(); }));
+            col.addView(button("Got it", true, v -> answer()));
         }
 
         ScrollView scroll = new ScrollView(this);
@@ -166,6 +207,25 @@ public class AlarmActivity extends Activity {
         scroll.setBackgroundColor(BG);
         scroll.addView(col);
         setContentView(scroll);
+
+        // The sound, once per alarm (a second alarm while this one is up starts over).
+        String key = a.optString("key", "");
+        if (!key.equals(playingKey) || (player == null && speech == null)) {
+            playingKey = key;
+            stopSound();
+            AlarmRing.quiet(this, a);
+            if (a.optBoolean("speak", false)) {
+                String words = a.optString("say", "");
+                speech = new AlarmSpeech(this, () -> runOnUiThread(() -> {
+                    speech = null;
+                    if (!answered) startTone();
+                }));
+                speech.start(words.isEmpty() ? t : words);
+                startVibration(true);
+            } else {
+                startTone();
+            }
+        }
     }
 
     private Button button(String text, boolean main, View.OnClickListener onClick) {
@@ -189,5 +249,69 @@ public class AlarmActivity extends Activity {
         lp.topMargin = dp(14);
         btn.setLayoutParams(lp);
         return btn;
+    }
+
+    // MARK: sound
+
+    private void startTone() {
+        stopPlayer();
+        Uri uri = RingtoneManager.getActualDefaultRingtoneUri(this, RingtoneManager.TYPE_ALARM);
+        if (uri == null) uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
+        if (uri == null) uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
+        if (uri != null) {
+            try {
+                MediaPlayer p = new MediaPlayer();
+                // The alarm volume, which silent mode and Do Not Disturb leave alone.
+                p.setAudioAttributes(new AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_ALARM)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build());
+                p.setDataSource(this, uri);
+                p.setLooping(true);
+                p.prepare();
+                p.start();
+                player = p;
+            } catch (Exception e) {
+                Log.w(TAG, "AlarmActivity: could not play the alarm sound", e);
+            }
+        }
+        startVibration(false);
+    }
+
+    /** gentle = a softer buzz under the voice. */
+    private void startVibration(boolean gentle) {
+        try {
+            if (vibrator == null) vibrator = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
+            if (vibrator == null || !vibrator.hasVibrator()) return;
+            vibrator.cancel();
+            long[] pattern = gentle ? new long[]{0, 400, 2600} : new long[]{0, 800, 600};
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                vibrator.vibrate(VibrationEffect.createWaveform(pattern, 0),
+                        new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build());
+            } else {
+                vibrator.vibrate(pattern, 0);
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "AlarmActivity: could not vibrate", e);
+        }
+    }
+
+    private void stopPlayer() {
+        if (player != null) {
+            try { player.stop(); } catch (Exception ignored) { }
+            try { player.release(); } catch (Exception ignored) { }
+            player = null;
+        }
+    }
+
+    private void stopSound() {
+        stopPlayer();
+        if (speech != null) {
+            speech.stop();
+            speech = null;
+        }
+        if (vibrator != null) {
+            try { vibrator.cancel(); } catch (Exception ignored) { }
+        }
     }
 }

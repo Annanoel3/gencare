@@ -26,6 +26,8 @@ public class AlarmActions extends BroadcastReceiver {
     private static final String TAG = "GenCare";
     static final String STOP = "com.mediocreatbest.gencare.alarm.STOP";
     static final String DONE = "com.mediocreatbest.gencare.alarm.DONE";
+    /** RING_MS went by (AlarmRing's timer): an unanswered alarm becomes missed. */
+    static final String TIMEOUT = "com.mediocreatbest.gencare.alarm.TIMEOUT";
     static final String EXTRA_ALARM = "alarm";
 
     static PendingIntent pending(Context ctx, String action, JSONObject a, int code) {
@@ -48,12 +50,16 @@ public class AlarmActions extends BroadcastReceiver {
     @Override
     public void onReceive(Context ctx, Intent intent) {
         String action = intent != null ? intent.getAction() : null;
+        if (TIMEOUT.equals(action)) {
+            AlarmRing.timedOut(ctx, intent.getStringExtra("key"));
+            return;
+        }
         JSONObject a = null;
         try {
             a = new JSONObject(intent.getStringExtra(EXTRA_ALARM));
         } catch (Exception ignored) {
         }
-        AlarmService.stop(ctx);
+        AlarmRing.stop(ctx);
         if (DONE.equals(action) && a != null) {
             final JSONObject alarm = a;
             final PendingResult async = goAsync();
@@ -92,14 +98,14 @@ public class AlarmActions extends BroadcastReceiver {
     /** "Not marked done yet": so a Done that didn't get through isn't taken as done. */
     private static void notDone(Context ctx, JSONObject a) {
         try {
-            AlarmService.ensureChannels(ctx);
+            AlarmRing.ensureChannels(ctx);
             String title = a.optString("title", "");
             String screen = a.optString("screen", "");
             Intent open = new Intent(ctx, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
             if (screen.startsWith("/")) open.putExtra(NotifyBridge.EXTRA_OPEN_PATH, screen);
             PendingIntent pi = PendingIntent.getActivity(ctx, 7, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             String text = title.isEmpty() ? "Open GenCare to mark it done." : "Open GenCare to mark “" + title + "” done.";
-            Notification n = new NotificationCompat.Builder(ctx, AlarmService.MISSED_CHANNEL_ID)
+            Notification n = new NotificationCompat.Builder(ctx, AlarmRing.MISSED_CHANNEL_ID)
                     .setSmallIcon(R.drawable.ic_stat_gencare)
                     .setContentTitle("Not marked done yet")
                     .setContentText(text)

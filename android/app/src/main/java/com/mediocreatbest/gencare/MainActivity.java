@@ -69,7 +69,7 @@ public class MainActivity extends BridgeActivity {
     static final String EXTRA_STOP_ALARM = "com.mediocreatbest.gencare.STOP_ALARM";
     private static volatile boolean inForeground = false;
 
-    /** GenCare is on screen (an alarm then opens its screen right away, AlarmService). */
+    /** GenCare is on screen (an alarm then opens its screen right away, AlarmRing). */
     static boolean isInForeground() {
         return inForeground;
     }
@@ -99,7 +99,7 @@ public class MainActivity extends BridgeActivity {
         }
         if (intent.getBooleanExtra(EXTRA_STOP_ALARM, false)) {
             intent.removeExtra(EXTRA_STOP_ALARM);
-            AlarmService.stop(this);
+            AlarmRing.stop(this);
         }
         String path = intent.getStringExtra(NotifyBridge.EXTRA_OPEN_PATH);
         intent.removeExtra(NotifyBridge.EXTRA_OPEN_PATH);

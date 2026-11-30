@@ -10,9 +10,11 @@ import { track } from '@/lib/activity';
 //   alarm_for      which ones: 'events', 'reminders' (empty = both)
 //   alarm_asked_at when the one-time question was answered (AlarmAsk)
 //   alarm_device   the phone that turned them on ("ios 27.2.1"), for support
+//   alarm_speak    read it out loud: the phone says the reminder in its own
+//                  voice, over and over, instead of only ringing (Nov 30 2026)
 // The server marks those pushes as alarms (base44/shared/push.ts alarmsFor);
 // the phone rings them (iPhone: AlarmKit, from the GenCareNotify extension;
-// Android: AlarmService + AlarmActivity). AlarmBridge is the app's side:
+// Android: AlarmRing + AlarmActivity). AlarmBridge is the app's side:
 //   status()            -> { available, allowed, fullScreen, os }
 //   requestPermission() -> { allowed }   (iPhone: Apple's "schedule alarms" question)
 //   openSettings()      the phone's settings page for it
@@ -26,7 +28,7 @@ const ALL = ALARM_KINDS.map((k) => k.key);
 /** What this person has chosen: { on, kinds }. */
 export function alarmChoiceOf(me) {
   const kinds = Array.isArray(me?.alarm_for) && me.alarm_for.length ? me.alarm_for.filter((k) => ALL.includes(k)) : ALL;
-  return { on: me?.alarms_on === true, kinds: kinds.length ? kinds : ALL };
+  return { on: me?.alarms_on === true, kinds: kinds.length ? kinds : ALL, speak: me?.alarm_speak === true };
 }
 
 /**

@@ -92,6 +92,7 @@ function publicUser(u: any) {
     alarms_on: u.alarms_on === true,
     alarm_for: Array.isArray(u.alarm_for) ? u.alarm_for : [],
     alarm_asked_at: u.alarm_asked_at || '',
+    alarm_speak: u.alarm_speak === true,
   };
 }
 

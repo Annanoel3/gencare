@@ -74,7 +74,7 @@ Deno.serve(async (req) => {
     // Settings' "Ring a test alarm": the same path a real alarm takes, so the
     // phone's alarm (or its plain-notification fallback) is what they'll get.
     if (kind === 'test_alarm') {
-      const r = await sendPush({ email: user.email, title: 'This is a GenCare alarm', message: 'Reminders will ring like this.', data: { type: 'test', screen: '/family-settings' }, priority: 'high', alarm: { kind: 'event', key: `test:${Date.now()}` } });
+      const r = await sendPush({ email: user.email, title: 'This is a GenCare alarm', message: 'Reminders will ring like this.', data: { type: 'test', screen: '/family-settings' }, priority: 'high', alarm: { kind: 'event', key: `test:${Date.now()}`, ...(user.alarm_speak === true ? { speak: true, say: 'This is a GenCare alarm. Reminders will ring like this.' } : {}) } });
       return Response.json({ ok: r.ok, recipients: r.recipients, error: r.error || null });
     }
     if (kind === 'test') {

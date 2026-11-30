@@ -18,11 +18,11 @@ import org.json.JSONObject;
  * com.onesignal.NotificationServiceExtension).
  *
  * A push for someone who turned alarms on carries {@code alarm} in its data
- * (base44/shared/push.ts). That one rings: AlarmService takes over with its own
- * alarm notification and screen, so OneSignal's copy isn't shown. Every other
- * push, an alarm that reached the phone too late (it was off when it was due),
- * or one the phone can't ring (notifications off, Android said no to the
- * ringing service) shows the usual way.
+ * (base44/shared/push.ts). That one rings: AlarmRing takes over with its own
+ * ringing alarm notification and screen, so OneSignal's copy isn't shown.
+ * Every other push, an alarm that reached the phone too late (it was off when
+ * it was due), or one the phone can't ring (notifications off) shows the
+ * usual way.
  */
 @Keep
 public class AlarmPush implements INotificationServiceExtension {
@@ -50,7 +50,7 @@ public class AlarmPush implements INotificationServiceExtension {
             Context ctx = event.getContext();
             String title = alarm.optString("title", n.getTitle() != null ? n.getTitle() : "");
             String body = alarm.optString("body", n.getBody() != null ? n.getBody() : "");
-            if (AlarmService.ring(ctx, alarm, title, body, data.optString("screen", ""))) {
+            if (AlarmRing.ring(ctx, alarm, title, body, data.optString("screen", ""))) {
                 event.preventDefault();
             }
         } catch (Exception e) {

@@ -18,7 +18,7 @@ export default function AlarmSettings({ me, remindersOn = true, onSaved }) {
   const [st, setSt] = useState(null); // alarmStatus()
   const [busy, setBusy] = useState('');
 
-  useEffect(() => { setChoice(alarmChoiceOf(me)); }, [me?.alarms_on, (me?.alarm_for || []).join()]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setChoice(alarmChoiceOf(me)); }, [me?.alarms_on, me?.alarm_speak, (me?.alarm_for || []).join()]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // What the phone allows, and again on coming back from its settings.
   useEffect(() => {
@@ -49,6 +49,12 @@ export default function AlarmSettings({ me, remindersOn = true, onSaved }) {
     if (!kinds.length) return; // one at least; turning both off is the switch
     setChoice((c) => ({ ...c, kinds }));
     try { await base44.auth.updateMe({ alarm_for: kinds }); onSaved?.(); } catch (e) { toast({ title: 'Could not save', description: plainError(e), variant: 'destructive' }); }
+  };
+
+  // Read it out loud (Anna, Nov 30 2026).
+  const speak = async (yes) => {
+    setChoice((c) => ({ ...c, speak: yes }));
+    try { await base44.auth.updateMe({ alarm_speak: yes }); onSaved?.(); } catch (e) { setChoice((c) => ({ ...c, speak: !yes })); toast({ title: 'Could not save', description: plainError(e), variant: 'destructive' }); }
   };
 
   const test = async () => {
@@ -97,6 +103,13 @@ export default function AlarmSettings({ me, remindersOn = true, onSaved }) {
               </span>
             </label>
           ))}
+          <label className="flex items-start gap-3 cursor-pointer pt-1 border-t border-border/50" data-guide="alarm-speak">
+            <Checkbox className="mt-3.5 h-5 w-5" checked={choice.speak} onCheckedChange={(v) => speak(!!v)} />
+            <span className="min-w-0 pt-3">
+              <span className="block text-sm font-medium">Read it out loud</span>
+              <span className="block text-xs text-muted-foreground">The phone says the reminder in its own voice, again and again, instead of only ringing.</span>
+            </span>
+          </label>
           <p className="text-xs text-muted-foreground">The 7 AM summary, family updates and messages stay regular notifications.</p>
           {!remindersOn && (
             <p className="text-sm rounded-xl bg-amber-500/10 text-amber-900 dark:text-amber-200 p-3">Alarms come with reminders. Turn on <b>Reminders before appointments</b> under Notifications above.</p>

@@ -25,7 +25,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
  *                          rings, as a banner, until then)
  *   requestPermission() -> { allowed }   (notifications are what it needs)
  *   openSettings()      notifications off: that page; full screen not allowed: that page
- * The ringing itself: AlarmPush, AlarmService, AlarmActivity.
+ * The ringing itself: AlarmPush, AlarmRing, AlarmActivity, AlarmSpeech.
  */
 @CapacitorPlugin(name = "AlarmBridge")
 public class AlarmBridge extends Plugin {

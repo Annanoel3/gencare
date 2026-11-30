@@ -20,11 +20,18 @@ export type PushData = Record<string, unknown>;
 //   key     the same for the same reminder at the same time, so it rings once
 //   title, body  the push's own words; at  when it's meant to ring (ms)
 //   reminderId, day, time  (reminders) what Done marks done; screen  (record) where Record opens
+//   speak, say  (User.alarm_speak, Nov 30 2026) the phone reads `say` out loud
+//               (the title when there's no `say`) instead of only ringing
 export type AlarmKind = 'events' | 'reminders';
 export function alarmsFor(u: any, kind: AlarmKind): boolean {
   if (u?.alarms_on !== true) return false;
   const kinds = Array.isArray(u.alarm_for) && u.alarm_for.length ? u.alarm_for : ['events', 'reminders'];
   return kinds.includes(kind);
+}
+/** The push's `alarm` for this person, or null when it shouldn't ring for them. */
+export function alarmFor(u: any, kind: AlarmKind, a: PushData): PushData | null {
+  if (!alarmsFor(u, kind)) return null;
+  return u?.alarm_speak === true ? { ...a, speak: true } : a;
 }
 
 // sendAt: when to deliver it (OneSignal holds it until then); left out, or
@@ -49,7 +56,9 @@ export async function sendPush(opts: { email: string; title: string; message: st
     // `at`: when it's meant to ring. A push that reaches the phone much later
     // (it was off) shows as a plain notification instead of ringing late.
     const at = opts.sendAt && opts.sendAt > Date.now() ? opts.sendAt : Date.now();
-    payload.data = { ...(opts.data || {}), alarm: { title: opts.title, body: opts.message, at, ...opts.alarm } };
+    const alarm: PushData = { title: opts.title, body: opts.message, at, ...opts.alarm };
+    if (alarm.speak && !alarm.say) alarm.say = opts.title;
+    payload.data = { ...(opts.data || {}), alarm };
     payload.mutable_content = true;
     payload.priority = 10;
   }
