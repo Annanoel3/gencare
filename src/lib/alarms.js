@@ -39,7 +39,11 @@ export function alarmChoiceOf(me) {
  */
 export async function alarmStatus() {
   if (!isNativeApp()) return { can: false, why: 'web' };
-  const AB = plugin('AlarmBridge') || await waitForPlugin('AlarmBridge', 5000);
+  // The phone's plugins all arrive together, and every build has NotifyBridge:
+  // once it's here, a build with alarms has AlarmBridge too (so an older
+  // build isn't kept waiting for one that never comes).
+  if (!plugin('AlarmBridge')) await waitForPlugin('NotifyBridge', 5000);
+  const AB = plugin('AlarmBridge') || await waitForPlugin('AlarmBridge', 500);
   if (!AB?.status) return { can: false, why: 'update' };
   try {
     const s = await AB.status();
@@ -50,6 +54,14 @@ export async function alarmStatus() {
     return { can: false, why: 'update' };
   }
 }
+
+// The one-time question, answered on this phone (in the welcome chat or
+// AlarmAsk), so it isn't asked twice before the account catches up.
+const ASKED_KEY = 'gencare_alarm_asked';
+export const alarmAskedHere = () => { try { return localStorage.getItem(ASKED_KEY) === '1'; } catch { return false; } };
+export const markAlarmAsked = () => { try { localStorage.setItem(ASKED_KEY, '1'); } catch { /* the account flag still holds */ } };
+/** Whether to offer alarms to this person at all (they haven't answered). */
+export const alarmUnanswered = (me) => !!me?.id && !me.alarm_asked_at && me.alarms_on !== true && !alarmAskedHere();
 
 /** Ask the phone for permission where it needs one. True when alarms can ring. */
 export async function allowAlarms() {
@@ -75,6 +87,7 @@ export async function openAlarmSettings() {
  */
 export async function saveAlarms(on, kinds = ALL, how = '') {
   const now = new Date().toISOString();
+  markAlarmAsked();
   if (!on) {
     track('action', 'alarms off', how);
     await base44.auth.updateMe({ alarms_on: false, alarm_asked_at: now });

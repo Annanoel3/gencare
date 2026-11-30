@@ -1,10 +1,11 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Heart, Mail } from 'lucide-react';
+import { Heart, Mail, AlarmClock, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { base44 } from '@/api/base44Client';
 import { track } from '@/lib/activity';
 import { isIPhoneApp } from '@/lib/phone';
+import { saveAlarms, markAlarmAsked, openAlarmSettings } from '@/lib/alarms';
 import { saveHomeZip } from '@/lib/homeArea';
 import SupportDialog from '@/components/shared/SupportDialog';
 import useTypewriter from './useTypewriter';
@@ -20,6 +21,11 @@ import useTypewriter from './useTypewriter';
 //   zip    - only when they haven't given their own home ZIP; it keeps place
 //            search and Resources near home (Anna, Oct 29 2026: her dad's new
 //            app never asked)
+//   alarm  - on a phone that can ring alarms, for someone who hasn't
+//            answered: should reminders ring like an alarm clock? (Anna, Nov 30
+//            2026: "Put the option wherever it would go best in onboarding".)
+//            Yes asks the phone right then (Apple's own question on iPhone).
+//            On Android 14+ a second line offers "full screen notifications".
 //   reach  - new accounts: questions and ideas go straight to Anna, with a
 //            "Send a question or idea" button that stays under the chat
 //            (Nov 18 2026: "I am a solo developer, so I answer quickly")
@@ -60,6 +66,16 @@ export default function WelcomeChat({ plan, home, onDone }) {
         input: 'zip',
         text: "What's your home ZIP code? When you add an address, places near you come up first, and Resources can find help nearby. GenCare never tracks where you are.",
       });
+    }
+    if (plan.alarm) {
+      list.push({
+        id: 'alarm',
+        input: 'alarm',
+        text: "Want reminders to ring like an alarm clock, so they're hard to miss? They fill the screen and ring even when your phone is on silent. Family updates stay regular notifications.",
+      });
+      if (!plan.alarm.fullScreen) {
+        list.push({ id: 'alarm-fs', input: 'alarm-fs', text: 'One more step: Android needs your OK for alarms to fill the screen. Tap Allow full screen and turn it on for GenCare. Until then they ring with a banner at the top.' });
+      }
     }
     // How to reach Anna (Oct 29 2026; Nov 18 2026: questions or ideas, from
     // the button under the chat or later from Settings).
@@ -146,6 +162,33 @@ export default function WelcomeChat({ plan, home, onDone }) {
 
   const skip = (what) => { track('action', `welcome: ${what} skipped`); next(''); };
 
+  // Ring like an alarm? Yes asks the phone first; No (or a no to the phone's
+  // question) passes over the full-screen step.
+  const pastAlarm = (answer, reply) => {
+    pinned.current = true;
+    setHistory((h) => [...h, { from: 'app', text: beat.text }, { from: 'user', text: answer }, ...(reply ? [{ from: 'app', text: reply }] : [])]);
+    setErr('');
+    setIdx((i) => i + (beats[i + 1]?.id === 'alarm-fs' ? 2 : 1));
+  };
+  const answerAlarm = async (yes) => {
+    if (plan.preview) { if (yes) next('Yes, ring like an alarm'); else pastAlarm('No, regular notifications'); return; }
+    if (!yes) {
+      markAlarmAsked();
+      track('action', 'welcome: alarms no');
+      base44.auth.updateMe({ alarm_asked_at: new Date().toISOString() }).catch(() => {});
+      pastAlarm('No, regular notifications');
+      return;
+    }
+    setBusy(true);
+    try {
+      const r = await saveAlarms(true, ['events', 'reminders'], 'welcome');
+      if (r.ok) next('Yes, ring like an alarm');
+      else pastAlarm('Yes, ring like an alarm', "No problem, they'll come as regular notifications. To turn alarms on later, go to Settings, then My Family.");
+    } catch (e) {
+      pastAlarm('Yes, ring like an alarm', "That didn't save. You can turn alarms on later in Settings, then My Family.");
+    } finally { setBusy(false); }
+  };
+
   // Join with a code from someone in the family (functions/family "join"):
   // their own things come along to that family.
   const join = async () => {
@@ -205,6 +248,22 @@ export default function WelcomeChat({ plan, home, onDone }) {
           </div>
           {err && <p className="text-xs text-destructive">{err}</p>}
           <Button variant="ghost" onClick={() => skip('ZIP')} disabled={busy} className="w-full text-xs">Skip for now</Button>
+        </div>
+      )}
+
+      {done && beat?.input === 'alarm' && (
+        <div className="flex flex-col gap-2">
+          <Button onClick={() => answerAlarm(true)} disabled={busy} className="w-full h-11 gap-2">
+            {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <AlarmClock className="w-4 h-4" />} Yes, ring like an alarm
+          </Button>
+          <Button variant="outline" onClick={() => answerAlarm(false)} disabled={busy} className="w-full h-11">No, regular notifications</Button>
+        </div>
+      )}
+
+      {done && beat?.input === 'alarm-fs' && (
+        <div className="flex flex-col gap-2">
+          <Button onClick={() => { track('action', 'welcome: full screen opened'); if (!plan.preview) openAlarmSettings(); next('Allow full screen'); }} className="w-full h-11">Allow full screen</Button>
+          <Button variant="ghost" onClick={() => skip('full screen')} className="w-full">Later</Button>
         </div>
       )}
 

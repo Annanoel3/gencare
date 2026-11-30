@@ -7,6 +7,7 @@ import { isNativeApp } from '@/lib/phone';
 import { wasAsked } from '@/lib/notifyPermission';
 import { serverMs } from '@/lib/serverTime';
 import { homeArea, isZip } from '@/lib/homeArea';
+import { alarmStatus, alarmUnanswered } from '@/lib/alarms';
 import { setWelcomeState } from '@/lib/welcome';
 import { track } from '@/lib/activity';
 import { queryClientInstance } from '@/lib/query-client';
@@ -79,12 +80,23 @@ export default function WelcomeDialog({ user: me }) {
         return;
       }
       homeArea().then((h) => { if (live) setHome(h); });
+      // Ring like an alarm? Asked here when the phone can ring alarms and
+      // they haven't answered (AlarmAsk asks everyone else, later).
+      let alarm = null;
+      if (alarmUnanswered(me)) {
+        const st = await alarmStatus();
+        if (st.can) alarm = { fullScreen: st.fullScreen !== false };
+      }
+      if (!live) return;
       setPlan({
         fresh,
         needName,
         nameGuess: needName ? guessName(me) : '',
         selfProfileId: mine && !known ? mine.id : '',
         needZip,
+        // { fullScreen } when the alarm question goes in the chat; fullScreen
+        // false = Android still needs "full screen notifications" allowed.
+        alarm,
         // The phone asks about notifications right after this (OneSignalInit
         // waits for it), so new accounts get told it's coming.
         needNotify: fresh && isNativeApp() && !wasAsked(),
@@ -101,7 +113,7 @@ export default function WelcomeDialog({ user: me }) {
     const open = () => {
       // Shows the family-ZIP button the way a new family member sees it.
       homeArea().then((h) => setHome(h?.zip ? { ...h, own: false } : null));
-      setPlan({ preview: true, fresh: true, needName: true, nameGuess: '', needZip: true, needNotify: isNativeApp(), solo: true });
+      setPlan({ preview: true, fresh: true, needName: true, nameGuess: '', needZip: true, alarm: isNativeApp() ? { fullScreen: true } : null, needNotify: isNativeApp(), solo: true });
     };
     window.addEventListener(PREVIEW_EVENT, open);
     return () => window.removeEventListener(PREVIEW_EVENT, open);

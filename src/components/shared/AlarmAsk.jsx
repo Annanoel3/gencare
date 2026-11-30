@@ -7,17 +7,16 @@ import { waitForWelcome } from '@/lib/welcome';
 import { tourStillToCome, TOUR_CLOSED_EVENT } from '@/components/onboarding/AppTour';
 import { aiConsentNow, onAiConsent } from '@/lib/aiConsent';
 import { plugin, waitForPlugin } from '@/lib/phone';
-import { alarmStatus, saveAlarms, openAlarmSettings, alarmBlockText } from '@/lib/alarms';
+import { alarmStatus, saveAlarms, openAlarmSettings, alarmBlockText, alarmUnanswered, alarmAskedHere, markAlarmAsked } from '@/lib/alarms';
 import { track } from '@/lib/activity';
 
 // The one-time "Ring like an alarm?" question (Anna, Nov 30 2026), on a phone
 // that can ring alarms, for someone who hasn't answered it (alarm_asked_at).
+// New accounts answer it in the welcome chat (WelcomeChat's alarm question);
+// this is for everyone who was already using GenCare, or skipped past it.
 // It waits its turn: after the welcome chat, the tour and the OpenAI
 // question, and never on top of another box. Settings can change it later.
 
-const ASKED_KEY = 'gencare_alarm_asked';
-const askedHere = () => { try { return localStorage.getItem(ASKED_KEY) === '1'; } catch { return false; } };
-const markHere = () => { try { localStorage.setItem(ASKED_KEY, '1'); } catch { /* fine */ } };
 
 const afterTour = (me) => new Promise((resolve) => {
   if (!tourStillToCome(me)) { resolve(); return; }
@@ -37,7 +36,7 @@ export default function AlarmAsk({ user: me }) {
   const [blocked, setBlocked] = useState(''); // after Yes: why it couldn't be turned on
 
   useEffect(() => {
-    if (!me?.id || me.alarm_asked_at || me.alarms_on || askedHere() || me.push_enabled === false) return undefined;
+    if (!alarmUnanswered(me) || me.push_enabled === false) return undefined;
     let live = true;
     (async () => {
       const st = await alarmStatus();
@@ -50,14 +49,15 @@ export default function AlarmAsk({ user: me }) {
       await afterAi();
       await sleep(2500);
       for (let i = 0; live && i < 60 && !screenClear(); i += 1) await sleep(2000);
-      if (live && screenClear()) { setOpen(true); track('screen', 'alarm question'); }
+      // Answered in the welcome chat meanwhile: nothing more to ask.
+      if (live && screenClear() && !alarmAskedHere()) { setOpen(true); track('screen', 'alarm question'); }
     })();
     return () => { live = false; };
   }, [me?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const answer = async (yes) => {
     setBusy(yes ? 'yes' : 'no');
-    markHere();
+    markAlarmAsked();
     try {
       if (yes) {
         const r = await saveAlarms(true, ['events', 'reminders'], 'first time');
