@@ -1,5 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.46';
-import { familyUsers, pushFamily, sendPush, wantsPush, whenText } from '../../shared/push.ts';
+import { alarmsFor, familyUsers, pushFamily, sendPush, wantsPush, whenText } from '../../shared/push.ts';
 import { canSee } from '../../shared/sharing.ts';
 import { expandAppointments } from '../../shared/recurrence.ts';
 import { sameEvent } from '../../shared/sameEvent.ts';
@@ -244,6 +244,8 @@ const MISSED_AFTER_MS = 90 * 60_000;
             data: { type: 'appointment_reminder', appointmentId: a.id, screen: '/calendar', date: a.date },
             priority: 'high',
             sendAt: fireAt,
+            // Rings full screen for someone with alarms on (lib push.ts alarmsFor).
+            alarm: alarmsFor(u, 'events') ? { kind: 'event', key: `ev:${rowId}:${at}:hour` } : null,
           });
           out.appointment_reminders++;
         }
@@ -308,6 +310,8 @@ const MISSED_AFTER_MS = 90 * 60_000;
               data: { type: 'record_offer', appointmentId: rowId, date: a.date, screen: `/notes?${q}` },
               priority: 'high',
               sendAt: startMs - SOON_MINUTES * 60_000,
+              // As an alarm: Got it, or Record (opens the visit's Record Notes page).
+              alarm: alarmsFor(u, 'events') ? { kind: 'record', key: `ev:${rowId}:${a.date} ${a.time}:soon`, screen: `/notes?${q}` } : null,
             });
             out.record_offers = (out.record_offers || 0) + 1;
           }
@@ -349,6 +353,7 @@ const MISSED_AFTER_MS = 90 * 60_000;
               data: { type: 'appointment_reminder', appointmentId: a.id, screen: '/calendar', date: a.date },
               priority: 'high',
               sendAt,
+              alarm: alarmsFor(u, 'events') ? { kind: 'event', key: `ev:${rowId}:${at}:soon` } : null,
             });
             out.soon_reminders = (out.soon_reminders || 0) + 1;
           }
@@ -372,6 +377,7 @@ const MISSED_AFTER_MS = 90 * 60_000;
             message: ['Due now', t.family_member_name ? `For ${String(t.family_member_name).split(' ')[0]}` : ''].filter(Boolean).join(' · '),
             data: { type: 'task_due', taskId: t.id, screen: `/tasks?highlight=${t.id}` },
             priority: 'high',
+            alarm: alarmsFor(u, 'reminders') ? { kind: 'event', key: `task:${t.id}` } : null,
           });
           out.task_pushes++;
         }
@@ -460,7 +466,7 @@ const MISSED_AFTER_MS = 90 * 60_000;
                 logsToday.push(log);
                 for (const u of audience) {
                   if (!wantsPush(u, 'reminders')) continue;
-                  await sendPush({ email: u.email, title: what, message: line(stillWaiting ? `Still to do${endAt ? ` · until ${fmtClock(endAt)}` : ''}` : endAt ? `${fmtClock(startAt)} – ${fmtClock(endAt)}` : `Due ${fmtClock(t)}`, stepsLine(t), aboutLine, m.notes ? String(m.notes).split('\n')[0].slice(0, 100) : ''), data: { type: 'reminder_due', reminderId: m.id, logId: log.id, screen }, priority: 'high' });
+                  await sendPush({ email: u.email, title: what, message: line(stillWaiting ? `Still to do${endAt ? ` · until ${fmtClock(endAt)}` : ''}` : endAt ? `${fmtClock(startAt)} – ${fmtClock(endAt)}` : `Due ${fmtClock(t)}`, stepsLine(t), aboutLine, m.notes ? String(m.notes).split('\n')[0].slice(0, 100) : ''), data: { type: 'reminder_due', reminderId: m.id, logId: log.id, screen }, priority: 'high', alarm: alarmsFor(u, 'reminders') ? { kind: 'reminder', reminderId: m.id, day: today, time: t, key: `rm:${m.id}:${today}@${t}` } : null });
                   out.reminder_pushes++;
                 }
                 continue;
@@ -472,7 +478,7 @@ const MISSED_AFTER_MS = 90 * 60_000;
                 log.status = 'missed';
                 for (const u of audience) {
                   if (!wantsPush(u, 'reminders')) continue;
-                  await sendPush({ email: u.email, title: what, message: line(`Not done yet (due ${fmtClock(t)})`, stepsLine(t), aboutLine), data: { type: 'reminder_missed', reminderId: m.id, logId: log.id, screen }, priority: 'high' });
+                  await sendPush({ email: u.email, title: what, message: line(`Not done yet (due ${fmtClock(t)})`, stepsLine(t), aboutLine), data: { type: 'reminder_missed', reminderId: m.id, logId: log.id, screen }, priority: 'high', alarm: alarmsFor(u, 'reminders') ? { kind: 'reminder', reminderId: m.id, day: today, time: t, key: `rm:${m.id}:${today}@${t}:late` } : null });
                   out.missed_pushes++;
                 }
               }

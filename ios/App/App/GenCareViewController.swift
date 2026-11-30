@@ -11,6 +11,7 @@ class GenCareViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(RecorderBridge())
         bridge?.registerPluginInstance(BillingBridge())
         bridge?.registerPluginInstance(WidgetBridge())
+        bridge?.registerPluginInstance(AlarmBridge())
         NotificationCenter.default.addObserver(self, selector: #selector(snapshotSoon), name: UIApplication.willEnterForegroundNotification, object: nil)
     }
 

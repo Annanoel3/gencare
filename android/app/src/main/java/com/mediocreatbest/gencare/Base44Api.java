@@ -74,6 +74,16 @@ public final class Base44Api {
         return post(context, url, payload, readTimeoutMs);
     }
 
+    /** Any of GenCare's backend functions, as the person (an alarm's Done button, AlarmActions). */
+    static Result callFunction(Context context, String name, JSONObject payload, int readTimeoutMs) {
+        String serverUrl = Base44Session.getServerUrl(context);
+        String appId = Base44Session.getAppId(context);
+        if (serverUrl == null || appId == null) {
+            return new Result(0, null, "no stored base44 session");
+        }
+        return post(context, serverUrl + "/api/apps/" + appId + "/functions/" + name, payload, readTimeoutMs);
+    }
+
     private static Result post(Context context, String spec, JSONObject body, int readTimeoutMs) {
         String token = Base44Session.getToken(context);
         String appId = Base44Session.getAppId(context);

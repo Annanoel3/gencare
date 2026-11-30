@@ -15,6 +15,7 @@ import { sharingDefaultOf } from '@/lib/events';
 import { useQuery } from '@tanstack/react-query';
 import { isNativeApp } from '@/lib/phone';
 import { plainError } from '@/lib/errors';
+import AlarmSettings from '@/components/shared/AlarmSettings';
 
 // Your family (the household): its name, who's in it, invites, the plan, and
 // this person's own notification choices.
@@ -168,6 +169,9 @@ export default function FamilySettings() {
             <Button variant="outline" size="sm" onClick={testPush} disabled={busy === 'test'} className="gap-2 mt-1 max-w-full h-auto min-h-9 whitespace-normal"><Send className="w-4 h-4" /> Send me a test notification</Button>
           </div>
         </div>
+
+        {/* Full-screen alarms (Anna, Nov 30 2026) */}
+        <AlarmSettings me={me} remindersOn={prefs.push_enabled && prefs.notify_reminders} onSaved={() => refresh?.()} />
 
         {/* Who sees the events you add */}
         <div className="bg-card rounded-2xl border border-border/50 p-5 md:p-6">

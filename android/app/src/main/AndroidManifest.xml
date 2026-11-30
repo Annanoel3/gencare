@@ -60,6 +60,29 @@
             android:exported="false"
             android:permission="android.permission.BIND_REMOTEVIEWS" />
 
+        <!-- Full-screen alarms (Anna, Nov 30 2026): a push marked as an alarm rings
+             (AlarmPush sees every push first), AlarmService plays the alarm sound and
+             shows the alarm notification, AlarmActivity is the full-screen alarm over
+             the lock screen, AlarmActions answers its buttons. -->
+        <meta-data
+            android:name="com.onesignal.NotificationServiceExtension"
+            android:value="com.mediocreatbest.gencare.AlarmPush" />
+        <service
+            android:name=".AlarmService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+        <activity
+            android:name=".AlarmActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleInstance"
+            android:taskAffinity=""
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
+            android:theme="@android:style/Theme.Material.NoActionBar"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
+        <receiver android:name=".AlarmActions" android:exported="false" />
+
         <!-- Small white icon for every push notification (OneSignal looks this name up) -->
         <meta-data android:name="com.onesignal.default_notification_icon" android:resource="@drawable/ic_stat_onesignal_default" />
 
@@ -84,6 +107,11 @@
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <!-- Full-screen alarms: the ringing service, and the alarm screen taking over a
+         locked phone (Android 14+ asks the person to allow it; until then it rings
+         as a banner). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <!-- Photos for family member profiles -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />

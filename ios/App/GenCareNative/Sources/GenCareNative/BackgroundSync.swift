@@ -172,6 +172,14 @@ public enum BackgroundSync {
         if had?.token != token { schedule() }
     }
 
+    /// One of GenCare's backend functions, as the person signed in on this
+    /// phone, with the app closed (an alarm's Done button, AlarmDone.swift).
+    /// code 0 = no sign-in here or no connection.
+    public static func callFunction(_ name: String, _ body: [String: Any]) async -> (code: Int, body: [String: Any]?) {
+        guard let session = Session.load() else { return (0, nil) }
+        return await session.call(name, body)
+    }
+
     struct Session {
         let token: String
         let appId: String
@@ -206,9 +214,14 @@ public enum BackgroundSync {
 
         /// POST {server}/api/apps/{app}/functions/phoneCalendar as the person.
         func phoneCalendar(_ body: [String: Any]) async -> (code: Int, body: [String: Any]?) {
+            await call("phoneCalendar", body)
+        }
+
+        /// POST {server}/api/apps/{app}/functions/{name} as the person.
+        func call(_ name: String, _ body: [String: Any]) async -> (code: Int, body: [String: Any]?) {
             var server = serverUrl
             if server.hasSuffix("/") { server.removeLast() }
-            guard let url = URL(string: "\(server)/api/apps/\(appId)/functions/phoneCalendar"),
+            guard let url = URL(string: "\(server)/api/apps/\(appId)/functions/\(name)"),
                   let payload = try? JSONSerialization.data(withJSONObject: body) else { return (0, nil) }
             var req = URLRequest(url: url, timeoutInterval: 25)
             req.httpMethod = "POST"

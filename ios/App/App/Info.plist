@@ -86,6 +86,11 @@
 	<string>GenCare can bring events from your calendars into the family calendar, and put family events on your calendar, when you turn that on.</string>
 	<key>NSCalendarsWriteOnlyAccessUsageDescription</key>
 	<string>GenCare can put family events on your calendar when you turn that on.</string>
+	<!-- Full-screen alarms (AlarmBridge.swift, GenCareAlarm.swift): Apple's question when they're turned on. -->
+	<key>NSAlarmKitUsageDescription</key>
+	<string>GenCare rings your event reminders and reminders like an alarm clock, full screen and even on silent, when you turn that on.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>audio</string>

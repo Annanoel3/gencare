@@ -71,6 +71,12 @@ Deno.serve(async (req) => {
     // First name only ("Pamela added…", not "Pamela Hefner added…").
     const who = String(user.display_name || user.full_name || '').trim().split(' ')[0] || 'Someone';
 
+    // Settings' "Ring a test alarm": the same path a real alarm takes, so the
+    // phone's alarm (or its plain-notification fallback) is what they'll get.
+    if (kind === 'test_alarm') {
+      const r = await sendPush({ email: user.email, title: 'This is a GenCare alarm', message: 'Reminders will ring like this.', data: { type: 'test', screen: '/family-settings' }, priority: 'high', alarm: { kind: 'event', key: `test:${Date.now()}` } });
+      return Response.json({ ok: r.ok, recipients: r.recipients, error: r.error || null });
+    }
     if (kind === 'test') {
       const r = await sendPush({ email: user.email, title: 'GenCare is set up', message: 'Notifications reach this phone.', data: { type: 'test', screen: '/settings' } });
       return Response.json({ ok: r.ok, recipients: r.recipients, error: r.error || null });

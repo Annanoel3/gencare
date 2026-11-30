@@ -112,6 +112,16 @@ export const GUIDES = [
     done: <>Done! Tap the switch again any time to change it back.</>,
   },
   {
+    id: 'alarms', title: 'Make reminders ring like an alarm',
+    steps: [
+      { target: 'menu', say: <>Tap the menu at the top right.</> },
+      { target: 'menu-settings', say: <>Tap <b>Settings</b>.</> },
+      { target: 'settings-family', say: <>Tap <b>My Family</b>.</> },
+      { target: 'alarm-settings', tapOn: 'alarm-switch', say: <>Tap the switch next to <b>Ring like an alarm</b>.</>, missing: <>This is set up in the GenCare app on your phone.</> },
+    ],
+    done: <>Done! Event reminders and reminders now fill the screen and ring, even on silent. Tap <b>Ring a test alarm</b> to hear one.</>,
+  },
+  {
     id: 'photo', title: 'Add events from a photo',
     steps: [
       { target: NAV.calendar, say: <>Tap <b>Calendar</b> at the bottom of the screen.</> },

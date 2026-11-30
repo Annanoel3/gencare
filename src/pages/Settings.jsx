@@ -77,11 +77,11 @@ export default function Settings() {
         </div>
 
         {/* Family, plan, notifications, phone calendar */}
-        <Link to="/family-settings" className="flex items-center gap-3 bg-card rounded-2xl border border-border/50 p-5 md:p-6 hover:bg-muted/40 transition-colors">
+        <Link to="/family-settings" data-guide="settings-family" className="flex items-center gap-3 bg-card rounded-2xl border border-border/50 p-5 md:p-6 hover:bg-muted/40 transition-colors">
           <div className="big-hide w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center"><Users className="w-5 h-5 text-primary" /></div>
           <div className="flex-1">
             <h2 className="font-heading text-lg font-semibold">My Family</h2>
-            <p className="text-xs text-muted-foreground">Who's in it, invites, your plan, notifications and phone calendar.</p>
+            <p className="text-xs text-muted-foreground">Who's in it, invites, your plan, notifications, alarms and phone calendar.</p>
           </div>
         </Link>
 

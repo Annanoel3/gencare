@@ -9,6 +9,16 @@
 #        RC_APPLE_KEY           RevenueCat public iOS key (appl_...), secret
 #        GENCARE_APP_STORE_ID   the numeric Apple ID of the app in App Store Connect (optional)
 #
+# Targets and their App Store profiles (each matched by bundle id; Codemagic's
+# ios_signing only FETCHES profiles that exist, it never makes App IDs or
+# profiles): App (com.mediocreatbest.gencare), GenCareWidgets
+# (com.mediocreatbest.gencare.widgets) and, from Nov 30 2026, GenCareNotify
+# (com.mediocreatbest.gencare.notify, the notification extension that rings
+# full-screen alarms). A new target needs, before its first build: Apple
+# Developer > Identifiers > register the App ID; Profiles > an App Store
+# profile with the distribution certificate; Codemagic > Code signing
+# identities > iOS provisioning profiles > Fetch profiles > download it.
+#
 # Starting a build: the "Start new build" button, or a git tag that starts with
 # "ios-" (e.g. ios-1). Base44's own pushes to main never start a build.
 #

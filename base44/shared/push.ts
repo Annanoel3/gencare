@@ -8,9 +8,28 @@
 
 export type PushData = Record<string, unknown>;
 
+// Full-screen alarms (Anna, Nov 30 2026: "My mom keeps missing the
+// notifications on her iPhone"). Someone who turned them on in Settings
+// (User.alarms_on, per person) gets event reminders and/or reminders as an
+// alarm that takes over the screen and rings through silent mode, like an
+// alarm clock. The push carries `alarm` in its data; the phone rings it the
+// moment it arrives, app open or not (iPhone: the GenCareNotify extension
+// sets an AlarmKit alarm; Android: GenCareAlarms shows the alarm screen). A
+// phone that can't ring it shows the push the usual way, sound and all.
+//   kind    "event" (Got it) | "record" (Got it, Record) | "reminder" (Stop, Done)
+//   key     the same for the same reminder at the same time, so it rings once
+//   title, body  the push's own words; at  when it's meant to ring (ms)
+//   reminderId, day, time  (reminders) what Done marks done; screen  (record) where Record opens
+export type AlarmKind = 'events' | 'reminders';
+export function alarmsFor(u: any, kind: AlarmKind): boolean {
+  if (u?.alarms_on !== true) return false;
+  const kinds = Array.isArray(u.alarm_for) && u.alarm_for.length ? u.alarm_for : ['events', 'reminders'];
+  return kinds.includes(kind);
+}
+
 // sendAt: when to deliver it (OneSignal holds it until then); left out, or
 // less than a minute away, it goes now.
-export async function sendPush(opts: { email: string; title: string; message: string; data?: PushData; priority?: 'high' | 'normal'; sendAt?: number }) {
+export async function sendPush(opts: { email: string; title: string; message: string; data?: PushData; priority?: 'high' | 'normal'; sendAt?: number; alarm?: PushData | null }) {
   const appId = (Deno.env.get('ONESIGNAL_APP_ID') || '').trim();
   const rest = (Deno.env.get('ONESIGNAL_REST_API_KEY') || '').trim();
   if (!appId || !rest) return { ok: false, recipients: 0, error: 'OneSignal secrets missing' };
@@ -25,6 +44,15 @@ export async function sendPush(opts: { email: string; title: string; message: st
     small_icon: 'ic_stat_onesignal_default',
   };
   if (opts.priority === 'high') payload.priority = 10;
+  if (opts.alarm) {
+    // The iPhone's notification extension only runs when the push says so.
+    // `at`: when it's meant to ring. A push that reaches the phone much later
+    // (it was off) shows as a plain notification instead of ringing late.
+    const at = opts.sendAt && opts.sendAt > Date.now() ? opts.sendAt : Date.now();
+    payload.data = { ...(opts.data || {}), alarm: { title: opts.title, body: opts.message, at, ...opts.alarm } };
+    payload.mutable_content = true;
+    payload.priority = 10;
+  }
   if (opts.sendAt && opts.sendAt > Date.now() + 60_000) payload.send_after = new Date(opts.sendAt).toISOString();
   try {
     const res = await fetch('https://onesignal.com/api/v1/notifications', {

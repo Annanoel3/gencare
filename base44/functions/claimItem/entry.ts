@@ -9,6 +9,10 @@ import { claimDayFor, claimOn, claimsOf, pruneClaims } from '../../shared/claims
 //   { kind: "event", id, ids?, date, action: "take" | "release" }
 //   { kind: "reminder", id, date, action: "take" | "release" }
 //   { kind: "event", id, ids?, date, action: "check" | "uncheck" }
+//   { kind: "reminder", id, date, time, action: "done" }   Done on a reminder's
+//      full-screen alarm (Nov 30 2026), answered by the phone without the app
+//      open: that time marked done, as the Done button in the app does
+//      (lib/reminders markSlot).
 //
 // id is the row to put the claim on. For an event shown once for two
 // calendars, ids lists every copy, so a claim on any of them counts and
@@ -36,7 +40,7 @@ Deno.serve(async (req) => {
 
     const body = await req.json().catch(() => ({}));
     const kind = body?.kind === 'reminder' ? 'reminder' : body?.kind === 'event' ? 'event' : '';
-    const action = ['take', 'release', 'check', 'uncheck'].includes(body?.action) ? String(body.action) : '';
+    const action = ['take', 'release', 'check', 'uncheck', 'done'].includes(body?.action) ? String(body.action) : '';
     const id = String(body?.id || '');
     const date = String(body?.date || '');
     if (!kind || !action || !id) return Response.json({ ok: false, error: 'kind, id and action are needed' }, { status: 400 });
@@ -54,6 +58,34 @@ Deno.serve(async (req) => {
       ? canSee(row, user.id)
       : row.visibility !== 'private' || row.owner_user_id === user.id || row.created_by_id === user.id;
     if (!visibleTo(target)) return Response.json({ ok: false, error: 'Not found' }, { status: 404 });
+    // Done on a reminder's alarm: that time is marked done, by them.
+    if (action === 'done') {
+      if (kind !== 'reminder') return Response.json({ ok: false, error: 'Only reminders are marked done here' }, { status: 400 });
+      const day = DAY.test(date) ? date : today;
+      const time = /^\d{2}:\d{2}$/.test(String(body?.time || '')) ? String(body.time) : '';
+      // Which of the day's times it was; only "until it's done" can do without.
+      if (!time && target.frequency !== 'Once') return Response.json({ ok: false, error: 'time is needed' }, { status: 400 });
+      const logs = ((await db.MedicationLog.filter({ family_id: familyId, medication_id: target.id, day })) || []) as any[];
+      // "Until it's done": one is enough, whichever of the day's times it was.
+      const log = logs.find((l: any) => l.time === time) || (target.frequency === 'Once' ? logs.find((l: any) => l.status === 'due') || logs[0] : null);
+      if (log && (log.status === 'taken' || log.status === 'skipped')) return Response.json({ ok: true, already: true, status: log.status });
+      const patch = { status: 'taken', taken_at: now, taken_by_user_id: user.id, taken_by_name: user.display_name || user.full_name || name };
+      if (log) await db.MedicationLog.update(log.id, patch);
+      else {
+        await db.MedicationLog.create({
+          family_id: familyId, medication_id: target.id, medication_name: target.medication_name,
+          family_member_id: target.family_member_id, family_member_name: target.family_member_name,
+          day, time: time || (Array.isArray(target.times) ? target.times[0] : '') || '',
+          visibility: target.visibility === 'private' ? 'private' : 'family',
+          owner_user_id: target.owner_user_id || target.created_by_id || '',
+          ...patch,
+        });
+      }
+      // An "until it's done" reminder ends when someone marks it done.
+      if (target.frequency === 'Once' && target.is_active !== false) await db.Medication.update(target.id, { is_active: false });
+      return Response.json({ ok: true, done: true });
+    }
+
     const checking = action === 'check' || action === 'uncheck';
     if (checking && kind !== 'event') return Response.json({ ok: false, error: 'Reminders are marked done on their own' }, { status: 400 });
     // Anything you can see can be checked off (your own "just me" events too);

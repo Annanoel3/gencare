@@ -88,6 +88,10 @@ function publicUser(u: any) {
     messages_seen_at: u.messages_seen_at || '',
     announcements_done: Array.isArray(u.announcements_done) ? u.announcements_done : [],
     wellness_reminder_hour: typeof u.wellness_reminder_hour === 'number' ? u.wellness_reminder_hour : null,
+    // Full-screen alarms (Nov 30 2026; Settings and the one-time question).
+    alarms_on: u.alarms_on === true,
+    alarm_for: Array.isArray(u.alarm_for) ? u.alarm_for : [],
+    alarm_asked_at: u.alarm_asked_at || '',
   };
 }
 

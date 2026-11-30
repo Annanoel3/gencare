@@ -15,6 +15,7 @@ import WelcomeDialog from '@/components/onboarding/WelcomeDialog';
 import TrialEndingNotice from '@/components/shared/TrialEndingNotice';
 import AppTour from '@/components/onboarding/AppTour';
 import AiConsentDialog from '@/components/shared/AiConsentDialog';
+import AlarmAsk from '@/components/shared/AlarmAsk';
 import GuideOverlay from '@/components/help/GuideOverlay';
 import RecordingBar from '@/components/shared/RecordingBar';
 import AppUpdateCard from '@/components/shared/AppUpdateCard';
@@ -239,6 +240,7 @@ function AppShell() {
       {currentUser && <TrialEndingNotice />}
       {currentUser && <AppTour user={currentUser} />}
       {currentUser && <AiConsentDialog user={currentUser} />}
+      {currentUser && <AlarmAsk user={currentUser} />}
       <GuideOverlay />
       <SignOutDialog open={signingOut} onClose={() => setSigningOut(false)} />
 

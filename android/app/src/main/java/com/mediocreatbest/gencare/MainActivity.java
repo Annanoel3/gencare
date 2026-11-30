@@ -52,6 +52,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(RecorderBridge.class);
         registerPlugin(BillingBridge.class);
         registerPlugin(WidgetBridge.class);
+        registerPlugin(AlarmBridge.class);
         super.onCreate(savedInstanceState);
         setupInAppNavigation();
         handleIncomingIntent(getIntent());
@@ -64,9 +65,25 @@ public class MainActivity extends BridgeActivity {
         handleIncomingIntent(intent);
     }
 
+    /** An alarm's Record button: stop the ring on the way in (AlarmActions.openIntent). */
+    static final String EXTRA_STOP_ALARM = "com.mediocreatbest.gencare.STOP_ALARM";
+    private static volatile boolean inForeground = false;
+
+    /** GenCare is on screen (an alarm then opens its screen right away, AlarmService). */
+    static boolean isInForeground() {
+        return inForeground;
+    }
+
+    @Override
+    public void onPause() {
+        inForeground = false;
+        super.onPause();
+    }
+
     @Override
     public void onResume() {
         super.onResume();
+        inForeground = true;
         // Copy the base44 session into native storage so the calendar worker can
         // talk to the server with the app closed.
         if (bridge != null) {
@@ -79,6 +96,10 @@ public class MainActivity extends BridgeActivity {
     private void handleIncomingIntent(Intent intent) {
         if (intent == null) {
             return;
+        }
+        if (intent.getBooleanExtra(EXTRA_STOP_ALARM, false)) {
+            intent.removeExtra(EXTRA_STOP_ALARM);
+            AlarmService.stop(this);
         }
         String path = intent.getStringExtra(NotifyBridge.EXTRA_OPEN_PATH);
         intent.removeExtra(NotifyBridge.EXTRA_OPEN_PATH);
