@@ -34,6 +34,10 @@
       },
       "type": "array"
     },
+    "alarm_speak": {
+      "description": "Full-screen alarms read out loud (Anna, Nov 30 2026): true = the phone says the reminder in the phone's own voice, over and over, instead of only ringing (Android; iPhone when the phone can make the sound file). Set in Settings, My Family, Ring like an alarm",
+      "type": "boolean"
+    },
     "alarms_on": {
       "description": "Full-screen alarms (Anna, Nov 30 2026): true = this person's event reminders and/or reminders ring on their phone like an alarm clock (full screen, through silent mode) instead of a plain notification. Set from the phone app (Settings, or the one-time question), only on a phone that can ring them",
       "type": "boolean"
