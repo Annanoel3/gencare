@@ -14,6 +14,30 @@
       "format": "date-time",
       "type": "string"
     },
+    "alarm_asked_at": {
+      "description": "When the one-time \"ring like an alarm?\" question was answered or closed on a phone that can ring alarms",
+      "format": "date-time",
+      "type": "string"
+    },
+    "alarm_device": {
+      "description": "The phone that turned alarms on: ios or android, with its OS version (\"ios 27.2.1\"), for support",
+      "type": "string"
+    },
+    "alarm_for": {
+      "description": "Which pushes ring as alarms when alarms_on: events = the hour-before and 10-minute event reminders (and the offer to record); reminders = reminders at their times. Empty = both",
+      "items": {
+        "enum": [
+          "events",
+          "reminders"
+        ],
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "alarms_on": {
+      "description": "Full-screen alarms (Anna, Nov 30 2026): true = this person's event reminders and/or reminders ring on their phone like an alarm clock (full screen, through silent mode) instead of a plain notification. Set from the phone app (Settings, or the one-time question), only on a phone that can ring them",
+      "type": "boolean"
+    },
     "announcements_done": {
       "description": "Announcements this person tapped Got it on (hidden from their Home)",
       "items": {
