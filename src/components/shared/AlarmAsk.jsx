@@ -15,7 +15,8 @@ import { track } from '@/lib/activity';
 // New accounts answer it in the welcome chat (WelcomeChat's alarm question);
 // this is for everyone who was already using GenCare, or skipped past it.
 // It waits its turn: after the welcome chat, the tour and the OpenAI
-// question, and never on top of another box. Settings can change it later.
+// question, and never on top of another box. Settings (right under Big text
+// mode) can change it later.
 
 
 const afterTour = (me) => new Promise((resolve) => {
@@ -98,7 +99,7 @@ export default function AlarmAsk({ user: me }) {
           </div>
         ) : (
           <>
-            <p className="text-sm text-muted-foreground text-center">The 7 AM summary and family updates stay regular notifications. You can change this any time in <b>Settings</b>, <b>My Family</b>.</p>
+            <p className="text-sm text-muted-foreground text-center">The 7 AM summary and family updates stay regular notifications. You can change this any time in <b>Settings</b>.</p>
             <div className="flex gap-2">
               <Button variant="outline" className="h-12 flex-1 text-base" disabled={!!busy} onClick={() => answer(false)}>Not now</Button>
               <Button className="h-12 flex-[2] text-base gap-2" disabled={!!busy} onClick={() => answer(true)}>

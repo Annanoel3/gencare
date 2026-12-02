@@ -16,9 +16,11 @@ const DateTimeInput = React.forwardRef(({ type = "date", value, placeholder, cla
         ref={ref}
         type={type}
         value={value || ""}
-        className={cn("peer", empty && "[&::-webkit-datetime-edit]:text-transparent focus:[&::-webkit-datetime-edit]:text-inherit", className)}
+        className={cn("peer", empty && "[&::-webkit-datetime-edit]:text-transparent focus:[&::-webkit-datetime-edit]:text-inherit [&::-webkit-calendar-picker-indicator]:opacity-0 focus:[&::-webkit-calendar-picker-indicator]:opacity-100", className)}
         {...props}
       />
+      {/* Empty, the phone's little clock or calendar icon steps aside for the words
+          (on Android it sits right after them and ran into longer ones in big text). */}
       {empty && placeholder && (
         <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-3 right-9 flex items-center truncate text-base md:text-sm text-[hsl(var(--placeholder))] peer-focus:hidden">
           {placeholder}

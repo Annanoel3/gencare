@@ -36,7 +36,7 @@ export default function Help() {
       <div className="space-y-2">
         {GUIDES.map((g) => (
           <button key={g.id} type="button" onClick={() => startGuide(g.id)}
-            className="w-full flex items-center gap-3 bg-card rounded-2xl border border-border/50 p-4 md:px-6 text-left min-h-[3.75rem] hover:bg-muted/40 transition-colors">
+            className="big-stack w-full flex items-center gap-3 bg-card rounded-2xl border border-border/50 p-4 md:px-6 text-left min-h-[3.75rem] hover:bg-muted/40 transition-colors">
             <span className="flex-1 min-w-0 font-heading text-lg font-semibold">{g.title}</span>
             <span className="flex items-center gap-1 text-base font-medium text-primary flex-shrink-0"><PlayCircle className="w-5 h-5" aria-hidden="true" /> Show me</span>
           </button>

@@ -83,12 +83,12 @@ export default function Resources() {
           return (
             <section key={g.key} className="rounded-2xl border border-border/50 bg-card/60">
               <button type="button" onClick={() => toggle(g.key)} className="w-full flex items-center gap-3 p-4 text-left" aria-expanded={isOpen}>
-                <span className="text-xl" aria-hidden>{g.icon}</span>
+                <span className="big-hide text-xl" aria-hidden>{g.icon}</span>
                 <span className="flex-1 min-w-0">
                   <span className="block font-heading font-semibold">{g.title}</span>
                   <span className="block text-xs text-muted-foreground">{g.blurb}</span>
                 </span>
-                <span className="text-xs text-muted-foreground">{g.items.length}</span>
+                <span className="big-hide text-xs text-muted-foreground">{g.items.length}</span>
                 <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform ${isOpen ? 'rotate-180' : ''}`} />
               </button>
               {isOpen && (

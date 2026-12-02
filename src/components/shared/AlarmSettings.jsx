@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { AlarmClock, Loader2, Settings as SettingsIcon } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -112,7 +113,7 @@ export default function AlarmSettings({ me, remindersOn = true, onSaved }) {
           </label>
           <p className="text-xs text-muted-foreground">The 7 AM summary, family updates and messages stay regular notifications.</p>
           {!remindersOn && (
-            <p className="text-sm rounded-xl bg-amber-500/10 text-amber-900 dark:text-amber-200 p-3">Alarms come with reminders. Turn on <b>Reminders before appointments</b> under Notifications above.</p>
+            <p className="text-sm rounded-xl bg-amber-500/10 text-amber-900 dark:text-amber-200 p-3">Alarms come with reminders. Turn on <b>Reminders before appointments</b> in <Link to="/family-settings" className="underline font-semibold">My Family</Link>, under Notifications.</p>
           )}
           {isAndroidApp() && st?.can && st.fullScreen === false && (
             <div className="rounded-xl bg-muted/60 p-3 text-sm space-y-2">

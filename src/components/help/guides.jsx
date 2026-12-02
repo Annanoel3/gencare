@@ -116,7 +116,6 @@ export const GUIDES = [
     steps: [
       { target: 'menu', say: <>Tap the menu at the top right.</> },
       { target: 'menu-settings', say: <>Tap <b>Settings</b>.</> },
-      { target: 'settings-family', say: <>Tap <b>My Family</b>.</> },
       { target: 'alarm-settings', tapOn: 'alarm-switch', say: <>Tap the switch next to <b>Ring like an alarm</b>.</>, missing: <>This is set up in the GenCare app on your phone.</> },
     ],
     done: <>Done! Event reminders and reminders now fill the screen and ring, even on silent. Tap <b>Ring a test alarm</b> to hear one.</>,

@@ -127,7 +127,7 @@ export default function Family() {
               <div className="bg-card rounded-2xl border border-border/50 hover:shadow-md transition-all">
               <Link to={careLog ? `/care-log?for=${member.id}` : `/family/${member.id}`} className="block p-5">
                 <div className={`flex items-center gap-4 ${details ? 'mb-4' : ''}`}>
-                  <Avatar className="w-14 h-14">
+                  <Avatar className="big-avatar w-14 h-14">
                     <AvatarImage src={member.photo_url} />
                     <AvatarFallback className={`${getMemberColorClass(member, members)} text-white text-lg font-bold`}>
                       {member.name?.charAt(0)}

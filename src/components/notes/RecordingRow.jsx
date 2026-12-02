@@ -51,13 +51,13 @@ export default function RecordingRow({ r, me, accounts = [], events = [], snippe
 /** Already recorded: notes ready (green), or still being made (amber). */
 export function RecordedMark({ working = false }) {
   return working ? (
-    <span className="w-10 h-10 rounded-full bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300 flex items-center justify-center shrink-0" aria-hidden="true"><Hourglass className="w-5 h-5" /></span>
+    <span className="big-small w-10 h-10 rounded-full bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300 flex items-center justify-center shrink-0" aria-hidden="true"><Hourglass className="w-5 h-5" /></span>
   ) : (
-    <span className="w-10 h-10 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300 flex items-center justify-center shrink-0" aria-hidden="true"><FileCheck2 className="w-5 h-5" /></span>
+    <span className="big-small w-10 h-10 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300 flex items-center justify-center shrink-0" aria-hidden="true"><FileCheck2 className="w-5 h-5" /></span>
   );
 }
 
 /** Still to record: a red microphone. */
 export function ToRecordMark() {
-  return <span className="w-10 h-10 rounded-full bg-red-100 text-red-600 dark:bg-red-500/15 dark:text-red-300 flex items-center justify-center shrink-0" aria-hidden="true"><MicIcon /></span>;
+  return <span className="big-small w-10 h-10 rounded-full bg-red-100 text-red-600 dark:bg-red-500/15 dark:text-red-300 flex items-center justify-center shrink-0" aria-hidden="true"><MicIcon /></span>;
 }

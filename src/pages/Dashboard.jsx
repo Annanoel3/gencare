@@ -51,8 +51,8 @@ export default function Dashboard() {
           Across the Family below shows the same things. */}
 
       <div className="mb-6">
-        <div className="flex items-center justify-between gap-2 mb-3">
-          <h2 className="font-heading text-lg font-semibold">Today Across the Family</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h2 className="font-heading text-lg font-semibold min-w-0">Today Across the Family</h2>
           <button type="button" onClick={() => setAnnouncing(true)}
             className="inline-flex items-center gap-1.5 h-9 px-3 rounded-full border border-border bg-card text-sm font-medium hover:bg-muted">
             <Megaphone className="w-4 h-4 text-purple-500" /> Announce

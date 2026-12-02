@@ -15,7 +15,6 @@ import { sharingDefaultOf } from '@/lib/events';
 import { useQuery } from '@tanstack/react-query';
 import { isNativeApp } from '@/lib/phone';
 import { plainError } from '@/lib/errors';
-import AlarmSettings from '@/components/shared/AlarmSettings';
 
 // Your family (the household): its name, who's in it, invites, the plan, and
 // this person's own notification choices.
@@ -98,7 +97,7 @@ export default function FamilySettings() {
       <div className="space-y-6 max-w-2xl">
         {/* Name + members */}
         <div className="bg-card rounded-2xl border border-border/50 p-5 md:p-6">
-          <div className="flex items-center justify-between gap-3 mb-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
             {editingName ? (
               <div className="flex items-center gap-2 flex-1">
                 <Input value={name} onChange={(e) => setName(e.target.value)} className="max-w-xs" autoFocus />
@@ -135,7 +134,7 @@ export default function FamilySettings() {
         {/* Plan */}
         <div className="bg-card rounded-2xl border border-border/50 p-5 md:p-6">
           <div className="flex items-center gap-3 mb-3">
-            <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center"><CreditCard className="w-5 h-5 text-primary" /></div>
+            <div className="big-hide w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center"><CreditCard className="w-5 h-5 text-primary" /></div>
             <div>
               <h2 className="font-heading text-lg font-semibold">Plan</h2>
               <p className="text-xs text-muted-foreground">{planLine}</p>
@@ -147,7 +146,7 @@ export default function FamilySettings() {
         {/* Notifications */}
         <div className="bg-card rounded-2xl border border-border/50 p-5 md:p-6">
           <div className="flex items-center gap-3 mb-4">
-            <div className="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center"><Bell className="w-5 h-5 text-accent" /></div>
+            <div className="big-hide w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center"><Bell className="w-5 h-5 text-accent" /></div>
             <div>
               <h2 className="font-heading text-lg font-semibold">Notifications</h2>
               <p className="text-xs text-muted-foreground">What reaches your phone. Everyone in the family picks their own.</p>
@@ -170,8 +169,7 @@ export default function FamilySettings() {
           </div>
         </div>
 
-        {/* Full-screen alarms (Anna, Nov 30 2026) */}
-        <AlarmSettings me={me} remindersOn={prefs.push_enabled && prefs.notify_reminders} onSaved={() => refresh?.()} />
+        {/* Ring like an alarm moved to Settings itself (Dec 1 2026). */}
 
         {/* Who sees the events you add */}
         <div className="bg-card rounded-2xl border border-border/50 p-5 md:p-6">
@@ -183,7 +181,7 @@ export default function FamilySettings() {
         {/* Phone calendar */}
         <div className="bg-card rounded-2xl border border-border/50 p-5 md:p-6">
           <div className="flex items-center gap-3 mb-3">
-            <div className="w-10 h-10 rounded-xl bg-blue-500/10 flex items-center justify-center"><Smartphone className="w-5 h-5 text-blue-500" /></div>
+            <div className="big-hide w-10 h-10 rounded-xl bg-blue-500/10 flex items-center justify-center"><Smartphone className="w-5 h-5 text-blue-500" /></div>
             <div>
               <h2 className="font-heading text-lg font-semibold">Phone calendar</h2>
               <p className="text-xs text-muted-foreground">{isNativeApp() ? 'Bring your phone calendars in, and send family events to your phone.' : 'Set this up in the GenCare app on your phone.'}</p>

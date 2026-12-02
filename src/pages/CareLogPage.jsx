@@ -230,7 +230,7 @@ export default function CareLogPage() {
           {person && (
             <div className="space-y-5">
               <div className={`flex items-center gap-3 rounded-2xl px-4 py-3 ${getMemberLightColorByMemberId(person.id, members)}`}>
-                <div className={`w-10 h-10 rounded-full flex items-center justify-center text-white font-semibold ${getMemberColorClass(person, members)}`}>{person.name?.charAt(0)?.toUpperCase()}</div>
+                <div className={`big-hide w-10 h-10 rounded-full flex items-center justify-center text-white font-semibold ${getMemberColorClass(person, members)}`}>{person.name?.charAt(0)?.toUpperCase()}</div>
                 <div className="flex-1 min-w-0">
                   <p className="font-heading font-semibold truncate">{person.name}</p>
                   <p className="text-xs text-muted-foreground">

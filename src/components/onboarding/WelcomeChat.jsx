@@ -183,9 +183,9 @@ export default function WelcomeChat({ plan, home, onDone }) {
     try {
       const r = await saveAlarms(true, ['events', 'reminders'], 'welcome');
       if (r.ok) next('Yes, ring like an alarm');
-      else pastAlarm('Yes, ring like an alarm', "No problem, they'll come as regular notifications. To turn alarms on later, go to Settings, then My Family.");
+      else pastAlarm('Yes, ring like an alarm', "No problem, they'll come as regular notifications. To turn alarms on later, go to Settings.");
     } catch (e) {
-      pastAlarm('Yes, ring like an alarm', "That didn't save. You can turn alarms on later in Settings, then My Family.");
+      pastAlarm('Yes, ring like an alarm', "That didn't save. You can turn alarms on later in Settings.");
     } finally { setBusy(false); }
   };
 

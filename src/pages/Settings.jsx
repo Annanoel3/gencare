@@ -7,6 +7,7 @@ import { base44 } from '@/api/base44Client';
 import { Settings as SettingsIcon, Mail, Sun, Moon, Smartphone, Shield, UserX, Send, Loader2, CheckCircle2, Users, FileText, LifeBuoy, Bug, Activity as ActivityIcon, LogOut, MessageCircleHeart, CircleHelp, ChevronRight, Star, Share2 } from 'lucide-react';
 import SupportDialog from '@/components/shared/SupportDialog';
 import { AiSetting } from '@/components/shared/AiConsentDialog';
+import AlarmSettings from '@/components/shared/AlarmSettings';
 import { previewWelcome } from '@/components/onboarding/WelcomeDialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -76,12 +77,17 @@ export default function Settings() {
           <p className="big-flush text-xs text-muted-foreground mt-1 pl-[3.25rem]">Makes the words and buttons much bigger on this phone.</p>
         </div>
 
+        {/* Ring like an alarm, right under Big text mode where it's easy to find
+            (Anna, Dec 1 2026: "make sure the user can go to the settings to
+            change that"); it was inside My Family. */}
+        {user && <AlarmSettings me={user} remindersOn={user.push_enabled !== false && user.notify_reminders !== false} onSaved={() => base44.auth.me().then(setUser).catch(() => {})} />}
+
         {/* Family, plan, notifications, phone calendar */}
         <Link to="/family-settings" data-guide="settings-family" className="flex items-center gap-3 bg-card rounded-2xl border border-border/50 p-5 md:p-6 hover:bg-muted/40 transition-colors">
           <div className="big-hide w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center"><Users className="w-5 h-5 text-primary" /></div>
           <div className="flex-1">
             <h2 className="font-heading text-lg font-semibold">My Family</h2>
-            <p className="text-xs text-muted-foreground">Who's in it, invites, your plan, notifications, alarms and phone calendar.</p>
+            <p className="text-xs text-muted-foreground">Who's in it, invites, your plan, notifications and phone calendar.</p>
           </div>
         </Link>
 
@@ -174,7 +180,7 @@ export default function Settings() {
         <div className="bg-card rounded-2xl border border-border/50 p-5 md:p-6">
           <h2 className="font-heading text-lg font-semibold mb-4">Help</h2>
           <Link to="/help" className="flex items-center gap-3 h-14 px-4 mb-3 rounded-xl border-2 border-primary/30 text-base font-medium hover:bg-muted">
-            <CircleHelp className="w-5 h-5 text-primary" /> <span className="flex-1">How to use GenCare</span> <ChevronRight className="w-5 h-5 text-muted-foreground" />
+            <CircleHelp className="big-hide w-5 h-5 text-primary" /> <span className="flex-1">How to use GenCare</span> <ChevronRight className="w-5 h-5 text-muted-foreground" />
           </Link>
           <div className="grid grid-cols-2 gap-3">
             <Button variant="outline" onClick={() => setSupport('support')} className="gap-2 h-12"><LifeBuoy className="w-4 h-4" /> Ask for help</Button>
@@ -200,7 +206,7 @@ export default function Settings() {
           <h2 className="font-heading text-lg font-semibold mb-4">Legal & Account</h2>
           <div className="space-y-2">
             <Link to="/terms" className="flex items-center gap-3 p-3 rounded-xl hover:bg-muted transition-colors">
-              <div className="w-9 h-9 rounded-lg bg-muted flex items-center justify-center">
+              <div className="big-hide w-9 h-9 rounded-lg bg-muted flex items-center justify-center">
                 <FileText className="w-4 h-4 text-muted-foreground" />
               </div>
               <div className="flex-1">
@@ -209,7 +215,7 @@ export default function Settings() {
               </div>
             </Link>
             <Link to="/privacy-policy" className="flex items-center gap-3 p-3 rounded-xl hover:bg-muted transition-colors">
-              <div className="w-9 h-9 rounded-lg bg-muted flex items-center justify-center">
+              <div className="big-hide w-9 h-9 rounded-lg bg-muted flex items-center justify-center">
                 <Shield className="w-4 h-4 text-muted-foreground" />
               </div>
               <div className="flex-1">
@@ -218,7 +224,7 @@ export default function Settings() {
               </div>
             </Link>
             <Link to="/account-management" className="flex items-center gap-3 p-3 rounded-xl hover:bg-muted transition-colors">
-              <div className="w-9 h-9 rounded-lg bg-destructive/10 flex items-center justify-center">
+              <div className="big-hide w-9 h-9 rounded-lg bg-destructive/10 flex items-center justify-center">
                 <UserX className="w-4 h-4 text-destructive" />
               </div>
               <div className="flex-1">
@@ -231,8 +237,9 @@ export default function Settings() {
 
         {/* Sign out lives here as well as the menus (Anna, Oct 29 2026: on a
             phone it was hard to find). */}
-        <Button variant="outline" onClick={() => setSigningOut(true)} className="w-full h-12 gap-2 text-destructive border-destructive/30 hover:bg-destructive/5">
-          <LogOut className="w-4 h-4" /> Sign out{user?.email ? ` of ${user.email}` : ''}
+        {/* A long email wraps onto its own line instead of running out of the button. */}
+        <Button variant="outline" onClick={() => setSigningOut(true)} className="w-full h-auto min-h-12 py-2 flex-wrap gap-x-2 gap-y-0 text-destructive border-destructive/30 hover:bg-destructive/5">
+          <LogOut className="w-4 h-4" /> <span>Sign out</span>{user?.email ? <span className="min-w-0 max-w-full break-all">of {user.email}</span> : null}
         </Button>
       </div>
 

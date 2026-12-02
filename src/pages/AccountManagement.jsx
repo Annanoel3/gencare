@@ -54,10 +54,10 @@ export default function AccountManagement() {
         {/* Delete Data */}
         <div className="bg-card rounded-2xl border border-border/50 p-5 md:p-6">
           <div className="flex items-start gap-4">
-            <div className="w-12 h-12 rounded-xl bg-amber-500/10 flex items-center justify-center shrink-0">
+            <div className="big-hide w-12 h-12 rounded-xl bg-amber-500/10 flex items-center justify-center shrink-0">
               <Trash2 className="w-6 h-6 text-amber-500" />
             </div>
-            <div className="flex-1">
+            <div className="flex-1 min-w-0">
               <h2 className="font-heading text-lg font-semibold">Delete My Data</h2>
               <p className="text-sm text-muted-foreground mt-1 mb-4">
                 This permanently removes all family members, reminders, appointments, tasks, journals, messages, checklists, and notes you've created. Your account and login remain active.
@@ -72,10 +72,10 @@ export default function AccountManagement() {
         {/* Delete Account */}
         <div className="bg-card rounded-2xl border-2 border-destructive/30 p-5 md:p-6">
           <div className="flex items-start gap-4">
-            <div className="w-12 h-12 rounded-xl bg-destructive/10 flex items-center justify-center shrink-0">
+            <div className="big-hide w-12 h-12 rounded-xl bg-destructive/10 flex items-center justify-center shrink-0">
               <UserX className="w-6 h-6 text-destructive" />
             </div>
-            <div className="flex-1">
+            <div className="flex-1 min-w-0">
               <h2 className="font-heading text-lg font-semibold">Delete My Account</h2>
               <p className="text-sm text-muted-foreground mt-1 mb-4">
                 This permanently removes all your data and signs you out. Your account login will no longer have access to GenCare. A confirmation email will be sent to your registered address.

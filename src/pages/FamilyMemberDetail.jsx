@@ -217,7 +217,7 @@ export default function FamilyMemberDetail() {
       <Tabs defaultValue="overview" className="space-y-4">
         {/* Two rows of three on a phone, so every tab gets room and its whole
             word sits inside the highlight. */}
-        <TabsList className={`bg-muted rounded-xl w-full h-auto grid ${tabs.length === 4 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'} gap-1 p-1`}>
+        <TabsList className={`big-tabs bg-muted rounded-xl w-full h-auto grid ${tabs.length === 4 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'} gap-1 p-1`}>
           {tabs.map((t) => (
             <TabsTrigger key={t} value={t} className="rounded-lg text-sm py-1.5 px-2 w-full">{TAB_LABELS[t]}</TabsTrigger>
           ))}

@@ -270,7 +270,7 @@ export default function ReminderDialog({ open, onOpenChange, med, members = [], 
           {(once || oneTime) && (
             <div data-guide="rem-when">
               <Label>When</Label>
-              <div className="grid grid-cols-2 gap-3 mt-1">
+              <div className="big-one-col grid grid-cols-2 gap-3 mt-1">
                 <DateTimeInput type="date" value={form.once_date} placeholder="Pick a day" min={editing ? undefined : todayStr()} onChange={(e) => set('once_date', e.target.value)} aria-label="Day" />
                 <DateTimeInput type="time" value={startOf(form)} placeholder="Pick a time" onChange={(e) => setStart(e.target.value)} aria-label={showEnd ? 'Starts' : 'Time'} />
               </div>
@@ -295,7 +295,7 @@ export default function ReminderDialog({ open, onOpenChange, med, members = [], 
                   const on = !custom && form.priority === v;
                   return (
                     <button key={v} type="button" onClick={() => pickPriority(v)} aria-pressed={on}
-                      className={`rounded-xl border px-2 py-2.5 text-center text-sm font-semibold ${on ? 'bg-primary text-primary-foreground border-primary' : 'bg-card border-border'}`}>
+                      className={`big-tight rounded-xl border px-2 py-2.5 text-center text-sm font-semibold ${on ? 'bg-primary text-primary-foreground border-primary' : 'bg-card border-border'}`}>
                       {label}
                     </button>
                   );
