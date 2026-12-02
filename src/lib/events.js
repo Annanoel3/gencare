@@ -123,3 +123,18 @@ export function sortedLine(result) {
 export function refreshStandIns() {
   return base44.functions.invoke('phoneCalendar', { mode: 'away' }).catch(() => {});
 }
+
+/**
+ * Deletes an event. One that came in from a phone calendar goes through the
+ * server, which remembers it so the next sync doesn't bring it back (Anna,
+ * Dec 1 2026: her mom deleted "Tesla $ due" over and over and every sync put
+ * it back). It stays on the phone. Everything else is deleted as before.
+ */
+export async function deleteEvent(appt) {
+  if (!appt?.id) return null;
+  if (!appt.device_key && appt.source !== 'phone') return base44.entities.Appointment.delete(appt.id);
+  const r = await base44.functions.invoke('phoneCalendar', { mode: 'delete', ids: [appt.occurrence_of || appt.id] });
+  const d = r?.data || r;
+  if (!d?.ok) throw new Error(d?.error || 'Try again in a minute.');
+  return d;
+}

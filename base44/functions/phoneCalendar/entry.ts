@@ -31,6 +31,13 @@ import { expandAppointments, parseRRule } from '../../shared/recurrence.ts';
 //        Two imports can run at once (the app and the phone's background sync):
 //        each one checks for the event again right before saving it, and the
 //        end of every run removes any copy that slipped through.
+//        An event someone deleted in GenCare stays deleted (PhoneSkip): it's
+//        still on the phone, but the sync never brings it in again.
+//   { mode: "delete", ids } -> deletes events in the app (the Calendar's Delete,
+//        or a photo's events coming off). One that came from a phone calendar
+//        is remembered first (PhoneSkip), so the next sync doesn't bring it
+//        back (Anna, Dec 1 2026: her mom deleted "Tesla $ due" over and over
+//        and every sync put it back). The phone's own calendar is never touched.
 //   { mode: "export_pull" }  -> what to write to THIS person's phone: every
 //        event that was shared with them (the whole family, or them by name)
 //        plus their own, with the calendar to write into, and the phone events
@@ -437,6 +444,25 @@ async function pruneUnticked(db: any, user: any, familyId: string) {
 // made on the phone from one made here.
 const whenOf = (f: any) => [f?.date, f?.time, f?.end_time, f?.end_date, f?.all_day ? 1 : 0].map((x) => String(x ?? '')).join('|');
 
+// Deleted in GenCare, from a phone calendar (see "delete" above): the sync
+// leaves these off. A one-time event's is cleared a month after its day (the
+// phone stops reporting it a week after); a repeating one's is kept.
+async function rememberDeleted(db: any, a: any, by: any) {
+  const key = String(a.device_key || '');
+  if (!key) return;
+  const already = (await db.PhoneSkip.filter({ family_id: a.family_id, device_key: key })) || [];
+  if (already.length) return;
+  await db.PhoneSkip.create({
+    family_id: a.family_id,
+    user_id: key.split(':')[0] || String(a.created_by_user_id || ''),
+    device_key: key,
+    title: String(a.title || '').slice(0, 200),
+    last_date: a.recurrence ? '' : String(a.end_date || a.date || ''),
+    deleted_by_user_id: String(by.id || ''),
+    deleted_by_name: String(by.display_name || by.full_name || ''),
+  });
+}
+
 function fieldsMatch(a: any, b: any) {
   // Not sharing: that's set once when it comes in, then it's the family's.
   return ['title', 'date', 'time', 'end_time', 'end_date', 'all_day', 'location', 'notes', 'recurrence'].every((k) => (a?.[k] ?? '') === (b?.[k] ?? ''));
@@ -562,6 +588,24 @@ Deno.serve(async (req) => {
       return Response.json({ ok: true, ...r });
     }
 
+    if (mode === 'delete') {
+      const ids = [...new Set((Array.isArray(body.ids) ? body.ids : [body.id]).map((x: unknown) => String(x || '').split('@')[0]).filter(Boolean))].slice(0, 200);
+      if (!ids.length) return Response.json({ ok: false, error: 'Nothing to delete' }, { status: 400 });
+      let gone = 0, remembered = 0, refused = 0;
+      for (const id of ids) {
+        const a = (await db.Appointment.filter({ id }))?.[0];
+        if (!a) { gone++; continue; } // already gone
+        // The same as deleting it in the app: someone in the family who can see it.
+        if (a.family_id !== familyId || !canSee(a, user.id)) { refused++; continue; }
+        // Remembered first: if that fails it isn't deleted (it would only come back).
+        if (a.device_key) { await rememberDeleted(db, a, user); remembered++; }
+        try { await db.Appointment.delete(a.id); } catch (_) { /* gone already */ }
+        gone++;
+      }
+      if (!gone && refused) return Response.json({ ok: false, error: 'You can only delete events you can see' }, { status: 403 });
+      return Response.json({ ok: true, gone, remembered });
+    }
+
     if (mode === 'import') {
       // The calendars saved as ticked decide; a phone still running on an
       // older list can't bring an unticked calendar back.
@@ -577,8 +621,12 @@ Deno.serve(async (req) => {
       const exportedIds = new Set(links.map((l: any) => String(l.device_event_id || '')).filter(Boolean));
       const existing = (await db.Appointment.filter({ family_id: familyId, source: 'phone', created_by_user_id: user.id })) || [];
       const byKey = new Map(existing.map((a: any) => [a.device_key, a]));
+      // Deleted in GenCare: never brought in again (rememberDeleted).
+      let skips: any[] = [];
+      try { skips = (await db.PhoneSkip.filter({ family_id: familyId, user_id: user.id })) || []; } catch (e) { console.error('[phoneCalendar] skips', (e as Error).message); }
+      const skipKeys = new Set(skips.map((x: any) => String(x.device_key || '')));
       const seen = new Set<string>();
-      let created = 0, updated = 0, removed = 0;
+      let created = 0, updated = 0, removed = 0, skipped = 0;
       const horizon = addDays(todayIn(tz), DAYS_AHEAD);
       for (const row of rows) {
         const cal = String(row.calendarId || '');
@@ -589,6 +637,9 @@ Deno.serve(async (req) => {
         const key = row.originalId
           ? `${user.id}:${cal}:${row.originalId}_${row.originalInstanceTime || row.dtstart || 0}`
           : `${user.id}:${cal}:${row.id}`;
+        // Deleted here: left off. A changed day of a deleted repeating event
+        // goes with it. One that's here again (put back with Undo) carries on.
+        if (!byKey.has(key) && (skipKeys.has(key) || (row.originalId && skipKeys.has(`${user.id}:${cal}:${row.originalId}`)))) { skipped++; continue; }
         const fields = rowToAppointment(row, cal, tz, user);
         if (!fields) continue;
         if (fields.date > horizon) continue;
@@ -673,6 +724,16 @@ Deno.serve(async (req) => {
         try { await db.Appointment.delete(a.id); removed++; } catch (_) { /* another run got it */ }
       }
       removed += (await pruneUnticked(db, user, familyId)).removed;
+      // Skips no longer needed: the event was put back here after it was
+      // deleted (Undo makes a new row), or it was a one-time event more than a
+      // month ago. (A row older than its skip is one being deleted right now.)
+      const monthAgo = addDays(todayIn(tz), -30);
+      for (const x of skips) {
+        const back: any = byKey.get(x.device_key);
+        const putBack = !!back && String(back.created_date || '') > String(x.created_date || '');
+        if (!putBack && !(x.last_date && x.last_date < monthAgo)) continue;
+        try { await db.PhoneSkip.delete(x.id); } catch (_) { /* another run got it */ }
+      }
       // Two imports at once can each save the same event: keep one copy. Every
       // run picks the same keeper (one someone shared or assigned, else the
       // oldest), so two runs cleaning up at once never delete each other's.
@@ -690,7 +751,7 @@ Deno.serve(async (req) => {
       let sorted = 0;
       try { sorted = await sortImports(db, user, familyId, tz); } catch (e) { console.error('[phoneCalendar] sort', (e as Error).message); }
       try { await syncAway(db, user, familyId); } catch (e) { console.error('[phoneCalendar] away', (e as Error).message); }
-      return Response.json({ ok: true, created, updated, removed, duplicates, sorted, total: seen.size, synced_at: new Date().toISOString() });
+      return Response.json({ ok: true, created, updated, removed, duplicates, sorted, skipped, total: seen.size, synced_at: new Date().toISOString() });
     }
 
     if (mode === 'export_pull') {

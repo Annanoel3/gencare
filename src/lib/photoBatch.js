@@ -29,9 +29,19 @@ export async function takeOff(rows, { tell = true } = {}) {
   if (tell) {
     await base44.functions.invoke('notifyFamily', { kind: 'appointments', action: 'removed', appointment_ids: list.map((r) => r.id) }).catch(() => {});
   }
+  // One that's also on someone's phone calendar (linked by the phone sync)
+  // goes through the server, which remembers it so the sync doesn't bring it
+  // back (lib/events deleteEvent). Undo's putBack makes it a new row, which
+  // the sync then keeps as before.
+  const fromPhone = list.filter((r) => r.device_key || r.source === 'phone');
+  const plain = list.filter((r) => !(r.device_key || r.source === 'phone'));
   let gone = 0;
-  for (let i = 0; i < list.length; i += 6) {
-    const done = await Promise.all(list.slice(i, i + 6).map((r) => base44.entities.Appointment.delete(r.id).then(() => true, () => false)));
+  if (fromPhone.length) {
+    const res = await base44.functions.invoke('phoneCalendar', { mode: 'delete', ids: fromPhone.map((r) => r.id) }).catch(() => null);
+    gone += Number((res?.data || res)?.gone) || 0;
+  }
+  for (let i = 0; i < plain.length; i += 6) {
+    const done = await Promise.all(plain.slice(i, i + 6).map((r) => base44.entities.Appointment.delete(r.id).then(() => true, () => false)));
     gone += done.filter(Boolean).length;
   }
   return gone;

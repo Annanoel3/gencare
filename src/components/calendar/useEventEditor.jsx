@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useFamily } from '@/lib/family';
 import { exportSoon } from '@/lib/calendarSync';
-import { sharingDefaultOf, sortNewEvent, refreshStandIns } from '@/lib/events';
+import { sharingDefaultOf, sortNewEvent, refreshStandIns, deleteEvent } from '@/lib/events';
 import { realEvent } from '@/lib/sameEvent';
 import { snapshotEvent, notifyEvent } from '@/lib/eventChanges';
 import { withFamily } from '@/lib/family';
@@ -89,7 +89,7 @@ export default function useEventEditor(members = []) {
   const remove = useMutation({
     mutationFn: async (appt) => {
       if (appt.visibility !== 'private') await notify('removed', appt.id);
-      return base44.entities.Appointment.delete(appt.id);
+      return deleteEvent(appt);
     },
     onSuccess: (_r, appt) => { track('action', 'delete:event'); session.current = null; setOpen(false); if (appt?.visibility === 'private') refreshStandIns(); afterChange(); },
     onError: (e) => toast({ title: 'Could not delete', description: plainError(e), variant: 'destructive' }),

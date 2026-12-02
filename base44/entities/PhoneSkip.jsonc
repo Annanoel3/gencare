@@ -1,0 +1,58 @@
+{
+  "name": "PhoneSkip",
+  "properties": {
+    "family_id": {
+      "type": "string"
+    },
+    "user_id": {
+      "description": "Whose phone calendar the event came from (the first part of device_key)",
+      "type": "string"
+    },
+    "device_key": {
+      "description": "The deleted event's Appointment.device_key (<user id>:<calendar id>:<event id>): the phone sync never brings this one in again",
+      "type": "string"
+    },
+    "title": {
+      "description": "What it was called, for support",
+      "type": "string"
+    },
+    "last_date": {
+      "description": "A one-time event's last day; this row is cleared a month after it. Empty for a repeating event (kept)",
+      "type": "string"
+    },
+    "deleted_by_user_id": {
+      "type": "string"
+    },
+    "deleted_by_name": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "family_id",
+    "user_id",
+    "device_key"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  },
+  "type": "object"
+}

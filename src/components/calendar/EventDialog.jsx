@@ -511,6 +511,7 @@ export default function EventDialog({ open, onClose, appt, defaultDate, members,
             <AlertDialogDescription>
               {appt?.recurrence ? 'Every time it repeats goes too. To keep the days already past, tap Stop repeating instead. ' : ''}
               {appt?.visibility === 'private' ? '' : "It comes off the family's calendar too. "}
+              {fromPhone ? "It stays on the phone calendar it came from, but it won't come back to GenCare. " : ''}
               This can't be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
